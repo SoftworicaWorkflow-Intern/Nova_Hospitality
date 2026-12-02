@@ -4,13 +4,25 @@ namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Events\MessageSent;
-use App\Models\ContactMessage;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 class HomepageTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_dedicated_contact_page_shows_details_and_map(): void
+    {
+        $this->get(route('pages.contact'))
+            ->assertOk()
+            ->assertSee('Kawasoti-7, Nawalparasi East')
+            ->assertSee('9855016037')
+            ->assertSee('sagarshrestha813@gmail.com')
+            ->assertSee('google.com/maps', false)
+            ->assertSee('Your name')
+            ->assertSee('Phone number')
+            ->assertSee('Send message');
+    }
 
     public function test_homepage_has_six_main_sections_and_the_company_contact_details(): void
     {
@@ -24,10 +36,9 @@ class HomepageTest extends TestCase
             ->assertSee('Experience the')
             ->assertSee('Explore Our')
             ->assertSee('Get in')
+            ->assertSee('href="'.route('home').'"', false)
+            ->assertDontSee('href="'.route('home').'#home"', false)
             ->assertSee('href="'.route('rooms.index').'"', false)
-            ->assertSee('9855016037')
-            ->assertSee('sagarshrestha813@gmail.com')
-            ->assertSee('href="mailto:sagarshrestha813@gmail.com"', false)
             ->assertSee('href="https://wa.me/9779855016037"', false)
             ->assertSee('href="tel:9855016037"', false)
             ->assertSee('href="https://www.facebook.com/"', false)
@@ -44,12 +55,13 @@ class HomepageTest extends TestCase
         $response = $this->from(route('home').'#contact')->post(route('contact.store'), [
             'name' => '',
             'email' => 'not-an-email',
+            'phone' => '',
             'subject' => "Bad subject\r\nBcc: guest@example.com",
             'message' => '',
         ]);
 
         $response->assertRedirect(route('home').'#contact')
-            ->assertSessionHasErrors(['name', 'email', 'subject', 'message']);
+            ->assertSessionHasErrors(['name', 'email', 'phone', 'subject', 'message']);
 
         Event::assertNotDispatched(MessageSent::class);
     }
@@ -61,6 +73,7 @@ class HomepageTest extends TestCase
         $response = $this->post(route('contact.store'), [
             'name' => 'A Guest',
             'email' => 'guest@example.com',
+            'phone' => '+977 9855016037',
             'subject' => 'A question',
             'message' => 'I would like to know more.',
         ]);
@@ -71,6 +84,7 @@ class HomepageTest extends TestCase
         $this->assertDatabaseHas('contact_messages', [
             'name' => 'A Guest',
             'email' => 'guest@example.com',
+            'phone' => '+977 9855016037',
             'subject' => 'A question',
             'message' => 'I would like to know more.',
         ]);

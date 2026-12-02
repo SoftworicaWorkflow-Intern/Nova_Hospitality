@@ -21,12 +21,22 @@
             <article class="admin-inbox-message {{ $message->read_at ? '' : 'is-unread' }}">
                 <div class="admin-inbox-message__top">
                     <div>
-                        <p class="admin-inbox-message__sender">{{ $message->name }} <a href="mailto:{{ $message->email }}">{{ $message->email }}</a></p>
+                        <p class="admin-inbox-message__sender">
+                            {{ $message->name }}
+                            <a href="mailto:{{ $message->email }}">{{ $message->email }}</a>
+                            @if ($message->phone)
+                                <a href="tel:{{ preg_replace('/[^0-9+]/', '', $message->phone) }}">{{ $message->phone }}</a>
+                            @endif
+                        </p>
                         <h2>{{ $message->subject }}</h2>
                     </div>
                     <time datetime="{{ $message->created_at->toIso8601String() }}">{{ $message->created_at->format('M j, Y · g:i a') }}</time>
                 </div>
-                <p class="admin-inbox-message__body">{{ $message->message }}</p>
+                    @php($hasLongMessage = \Illuminate\Support\Str::length($message->message) > 320)
+                    <p id="contact-message-{{ $message->id }}" class="admin-inbox-message__body{{ $hasLongMessage ? ' is-clamped' : '' }}" data-contact-message-body>{{ $message->message }}</p>
+                    @if ($hasLongMessage)
+                        <a class="admin-inbox-message__more" href="#contact-message-{{ $message->id }}" aria-controls="contact-message-{{ $message->id }}" aria-expanded="false" data-contact-message-toggle>See more...</a>
+                    @endif
                 @unless ($message->read_at)
                     <form method="POST" action="{{ route('admin.contacts.read', $message) }}">
                         @csrf

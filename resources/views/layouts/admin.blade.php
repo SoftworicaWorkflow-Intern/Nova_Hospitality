@@ -22,7 +22,19 @@
                         <span class="admin-nav__icon" aria-hidden="true">⌂</span> Dashboard
                     </a>
                     <a href="{{ route('admin.content.edit', ['section' => 'rooms']) }}#rooms-fields" @class(['is-active' => request()->routeIs('admin.content.edit') && request()->query('section') === 'rooms']) @if (request()->routeIs('admin.content.edit') && request()->query('section') === 'rooms') aria-current="page" @endif>
-                        <span class="admin-nav__icon" aria-hidden="true">▤</span> Rooms
+                        <span class="admin-nav__icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M2 4v16" />
+                                <path d="M2 14h20" />
+                                <path d="M22 10v10" />
+                                <path d="M2 8h2.5A3.5 3.5 0 0 1 8 11.5V14" />
+                                <path d="M8 14V8h14" />
+                                <path d="M8 11h6" />
+                            </svg>
+                        </span> Rooms
+                    </a>
+                    <a href="{{ route('admin.bookings.index') }}" @class(['is-active' => request()->routeIs('admin.bookings.*')]) @if (request()->routeIs('admin.bookings.*')) aria-current="page" @endif>
+                        <span class="admin-nav__icon" aria-hidden="true">▦</span> Bookings
                     </a>
                     <a href="{{ route('admin.contacts.index') }}" @class(['is-active' => request()->routeIs('admin.contacts.*')]) @if (request()->routeIs('admin.contacts.*')) aria-current="page" @endif>
                         <span class="admin-nav__icon" aria-hidden="true">✉</span> Contact
@@ -48,6 +60,17 @@
                 </div>
             </aside>
             <button class="admin-sidebar-backdrop" type="button" aria-label="Close admin navigation" data-admin-backdrop></button>
+            <dialog class="admin-logout-dialog" data-logout-dialog aria-labelledby="admin-logout-title">
+                <form method="dialog" class="admin-logout-dialog__card">
+                    <span class="admin-logout-dialog__icon" aria-hidden="true">↪</span>
+                    <h2 id="admin-logout-title">Log out of Nova Hospitality?</h2>
+                    <p>You will need to sign in again to access the admin workspace.</p>
+                    <div class="admin-logout-dialog__actions">
+                        <button class="admin-dialog-button admin-dialog-button--cancel" type="button" data-logout-cancel>Cancel</button>
+                        <button class="admin-dialog-button admin-dialog-button--confirm" type="button" data-logout-confirm>OK</button>
+                    </div>
+                </form>
+            </dialog>
 
             <div class="admin-workspace">
                 <header class="admin-topbar" data-admin-topbar>

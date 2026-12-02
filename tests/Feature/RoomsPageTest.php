@@ -17,19 +17,23 @@ class RoomsPageTest extends TestCase
             ->assertSee('class="site-header"', false)
             ->assertDontSee('site-header--home')
             ->assertSee('Room details, rates, services, and availability must be confirmed with Nova Hospitality.')
-            ->assertSee('Standard Room')
+            ->assertSee('Suite Room')
             ->assertSee('Deluxe Room')
             ->assertSee('Twin Room')
             ->assertSee('Family Room')
-            ->assertSee('Contact for rates')
-            ->assertSee('Room details')
-            ->assertSee('Rate')
-            ->assertSee('Availability')
-            ->assertSee('Contact Nova Hospitality to confirm.')
-            ->assertSee('Not confirmed. Contact Nova Hospitality for current information.')
+            ->assertSee('Rs 3000/nett')
+            ->assertSee('Rs 2500/nett')
+            ->assertSee('Rs 2000/nett')
+            ->assertSee('Book Now')
+            ->assertSee('Wifi')
+            ->assertSee('Breakfast')
+            ->assertSee('images/suite-room.jpeg', false)
+            ->assertSee('images/deluxe-room.webp', false)
+            ->assertSee('images/twin-room.jpeg', false)
+            ->assertSee('images/family-room.jpg', false)
             ->assertSee('Illustrative reference · not a Nova room');
 
-        self::assertSame(4, preg_match_all('/<article class="room-option">/', (string) $response->getContent()));
+        self::assertSame(4, preg_match_all('/<article class="room-option/', (string) $response->getContent()));
     }
 
     public function test_navigation_links_to_the_rooms_page(): void

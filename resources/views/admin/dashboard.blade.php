@@ -4,13 +4,12 @@
 @section('admin-context', 'Dashboard')
 
 @section('content')
-    <div class="admin-page-heading">
+    <div class="admin-page-heading admin-dashboard-heading">
         <div>
             <p class="admin-eyebrow">Nova Hospitality</p>
             <h1>Dashboard</h1>
             <p class="admin-description">A quick overview of your website content and guest enquiries.</p>
         </div>
-        <a class="admin-button admin-button--link" href="{{ route('admin.content.edit') }}">Edit homepage</a>
     </div>
 
     @if (session('success'))
@@ -33,6 +32,67 @@
             <strong>{{ $messageCount }}</strong>
             <span class="admin-stat__meta">{{ $unreadMessages }} unread <span aria-hidden="true">↗</span></span>
         </a>
+        <a class="admin-stat" href="{{ route('admin.bookings.index') }}">
+            <span class="admin-stat__label">Booking requests</span>
+            <strong>{{ $bookingCount }}</strong>
+            <span class="admin-stat__meta">View bookings <span aria-hidden="true">↗</span></span>
+        </a>
+    </section>
+
+    <section class="admin-dashboard-charts" id="booking-charts" aria-label="Booking and guest enquiry charts">
+        <article class="admin-chart-card">
+            <div class="admin-card-heading">
+                <div>
+                    <p class="admin-eyebrow">Last six months</p>
+                    <h2>Bookings and enquiries</h2>
+                </div>
+                <div class="admin-chart-legend" aria-hidden="true">
+                    <span><i class="admin-chart-legend__booking"></i>Bookings</span>
+                    <span><i class="admin-chart-legend__enquiry"></i>Enquiries</span>
+                </div>
+            </div>
+            @if ($hasMonthlyActivity)
+                <div class="admin-monthly-chart">
+                    @foreach ($monthlyActivity as $month)
+                        <div class="admin-monthly-chart__month" role="img" aria-label="{{ $month['label'] }}: {{ $month['bookings'] }} booking{{ $month['bookings'] === 1 ? '' : 's' }}, {{ $month['enquiries'] }} enquir{{ $month['enquiries'] === 1 ? 'y' : 'ies' }}">
+                            <div class="admin-monthly-chart__bars" aria-hidden="true">
+                                <span class="admin-monthly-chart__bar admin-monthly-chart__bar--booking" style="height: {{ $month['bookings_height'] }}%"></span>
+                                <span class="admin-monthly-chart__bar admin-monthly-chart__bar--enquiry" style="height: {{ $month['enquiries_height'] }}%"></span>
+                            </div>
+                            <span class="admin-monthly-chart__label">{{ $month['label'] }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <p class="admin-chart-empty">No booking or enquiry activity in the last six months.</p>
+            @endif
+        </article>
+
+        <article class="admin-chart-card">
+            <div class="admin-card-heading">
+                <div>
+                    <p class="admin-eyebrow">Room popularity</p>
+                    <h2>Bookings by room</h2>
+                </div>
+            </div>
+            @if ($bookingCount > 0)
+                <div class="admin-room-demand">
+                    @foreach ($roomDemand as $room)
+                        <div class="admin-room-demand__item" role="group" aria-label="{{ $room['name'] }}: {{ $room['bookings'] }} booking{{ $room['bookings'] === 1 ? '' : 's' }}">
+                            <div class="admin-room-demand__heading">
+                                <span>{{ $room['name'] }}</span>
+                                <strong>{{ $room['bookings'] }}</strong>
+                            </div>
+                            <div class="admin-room-demand__track" role="meter" aria-label="{{ $room['name'] }} bookings" aria-valuemin="0" aria-valuemax="{{ $maxRoomBookings }}" aria-valuenow="{{ $room['bookings'] }}">
+                                <span style="width: {{ $room['width'] }}%"></span>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <p class="admin-chart-empty">Room demand will appear after the first booking request.</p>
+            @endif
+        </article>
     </section>
 
     <section class="admin-card admin-dashboard-messages" aria-labelledby="latest-messages-title">

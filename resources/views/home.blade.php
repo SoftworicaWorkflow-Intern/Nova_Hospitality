@@ -1,13 +1,21 @@
 @extends('layouts.app')
 
 @section('content')
-    <section class="hero" id="home" aria-labelledby="hero-title" style="--hero-image: url('{{ asset($content['hero']['image']) }}')">
+    <section class="hero" id="home" aria-labelledby="hero-title" data-hero-carousel>
+        <div class="hero__slides" aria-hidden="true">
+            @foreach ($content['hero']['images'] as $index => $heroImage)
+                <div
+                    class="hero__slide {{ $index === 0 ? 'is-active' : '' }}"
+                    style="--hero-slide-image: url('{{ asset($heroImage) }}')"
+                ></div>
+            @endforeach
+        </div>
         <div class="hero__content">
             <p class="eyebrow eyebrow--light"><span></span> Stay, Relax, Belong</p>
             <h1 id="hero-title">{{ $content['hero']['title_first'] }}<br><span>{{ $content['hero']['title_second'] }}</span></h1>
             <p class="hero__intro">{{ $content['hero']['intro'] }}</p>
             <div class="hero__actions">
-                <x-button href="#about">Explore More <span aria-hidden="true">↗</span></x-button>
+                <x-button href="{{ route('pages.about') }}">Explore More <span aria-hidden="true">↗</span></x-button>
                 <x-button href="#contact" variant="outline">Contact Us</x-button>
             </div>
         </div>
@@ -26,7 +34,7 @@
             <h2 id="about-title">{{ $content['about']['title_first'] }}<br><em>{{ $content['about']['title_second'] }}</em></h2>
             <p>{{ $content['about']['intro'] }}</p>
             <p>{{ $content['about']['description'] }}</p>
-            <x-button href="#experience" variant="text">See what matters to us <span aria-hidden="true">↗</span></x-button>
+            <x-button href="{{ route('pages.about') }}" variant="text">See what matters to us <span aria-hidden="true">↗</span></x-button>
         </div>
     </section>
 
@@ -40,6 +48,24 @@
         <div class="rooms__image reveal">
             <img src="{{ asset($content['rooms']['image']) }}" alt="{{ $content['rooms']['image_alt'] }}" width="1200" height="800" loading="lazy">
             <span class="image-note">Illustrative photo · not a Nova room</span>
+        </div>
+        <div class="rooms__list" aria-label="Room options">
+            @foreach ($content['rooms']['types'] as $room)
+                <article class="home-room-card reveal">
+                    <a class="home-room-card__image" href="{{ route('rooms.index') }}" aria-label="Explore {{ $room['name'] }}">
+                        <img src="{{ asset($room['image'] ?? $content['rooms']['image']) }}" alt="{{ $room['image_alt'] ?? $content['rooms']['image_alt'] }}" width="1200" height="800" loading="lazy">
+                    </a>
+                    <div class="home-room-card__content">
+                        <div class="home-room-card__meta">
+                            <span>Room</span>
+                            <strong>{{ $room['price'] }}</strong>
+                        </div>
+                        <h3>{{ $room['name'] }}</h3>
+                        <p>{{ $room['description'] }}</p>
+                        <a class="home-room-card__link" href="{{ route('booking.create', ['room' => \Illuminate\Support\Str::slug($room['name'])]) }}">Book this room <span aria-hidden="true">↗</span></a>
+                    </div>
+                </article>
+            @endforeach
         </div>
     </section>
 
@@ -65,6 +91,9 @@
             @endforeach
         </div>
         <p class="image-disclaimer">These illustrative photographs do not depict Nova Hospitality properties.</p>
+        <div class="gallery__actions">
+            <x-button href="{{ route('pages.gallery') }}">View gallery <span aria-hidden="true">↗</span></x-button>
+        </div>
         @if ($credits->isNotEmpty())
             <details class="image-credits">
                 <summary>Photo credits</summary>
@@ -95,7 +124,6 @@
             @foreach ($content['gallery']['images'] as $image)
                 <button class="gallery-item reveal" type="button" data-gallery-image="{{ asset($image['image']) }}" data-gallery-alt="{{ $image['alt'] }}">
                     <img src="{{ asset($image['image']) }}" alt="{{ $image['alt'] }}" width="1200" height="800" loading="lazy">
-                    <span>{{ $image['caption'] }} <span aria-hidden="true">↗</span></span>
                 </button>
             @endforeach
         </div>
@@ -107,53 +135,7 @@
             <p class="eyebrow eyebrow--light"><span></span> Contact Nova Hospitality</p>
             <h2 id="contact-title">{{ $content['contact']['title_first'] }} <em>{{ $content['contact']['title_second'] }}</em></h2>
             <p>{{ $content['contact']['intro'] }}</p>
-            <div class="contact-details">
-                <div>
-                    <span class="contact-details__label">Visit us</span>
-                    <p>Kawasoti-7, Nawalparasi East,<br>Nepal</p>
-                </div>
-                <div>
-                    <span class="contact-details__label">Call or write</span>
-                    <a href="tel:9855016037">9855016037</a>
-                    <a href="mailto:sagarshrestha813@gmail.com">sagarshrestha813@gmail.com</a>
-                </div>
-            </div>
-        </div>
-        <div class="contact__form-wrap reveal">
-            <form class="contact-form" method="POST" action="{{ route('contact.store') }}#contact">
-                @csrf
-                @if (session('success'))
-                    <p class="form-feedback form-feedback--success" role="status">{{ session('success') }}</p>
-                @endif
-                @if ($errors->any())
-                    <div class="form-feedback form-feedback--error" role="alert">
-                        Please check the highlighted fields and try again.
-                    </div>
-                @endif
-                <div class="form-row">
-                    <div class="form-field">
-                        <label for="name">Your name</label>
-                        <input id="name" name="name" type="text" autocomplete="name" maxlength="120" value="{{ old('name') }}" required @error('name') aria-invalid="true" aria-describedby="name-error" @enderror>
-                        @error('name')<span class="field-error" id="name-error">{{ $message }}</span>@enderror
-                    </div>
-                    <div class="form-field">
-                        <label for="email">Email address</label>
-                        <input id="email" name="email" type="email" autocomplete="email" maxlength="254" value="{{ old('email') }}" required @error('email') aria-invalid="true" aria-describedby="email-error" @enderror>
-                        @error('email')<span class="field-error" id="email-error">{{ $message }}</span>@enderror
-                    </div>
-                </div>
-                <div class="form-field">
-                    <label for="subject">Subject</label>
-                    <input id="subject" name="subject" type="text" maxlength="160" value="{{ old('subject') }}" required @error('subject') aria-invalid="true" aria-describedby="subject-error" @enderror>
-                    @error('subject')<span class="field-error" id="subject-error">{{ $message }}</span>@enderror
-                </div>
-                <div class="form-field">
-                    <label for="message">Your message</label>
-                    <textarea id="message" name="message" rows="4" maxlength="5000" required @error('message') aria-invalid="true" aria-describedby="message-error" @enderror>{{ old('message') }}</textarea>
-                    @error('message')<span class="field-error" id="message-error">{{ $message }}</span>@enderror
-                </div>
-                <x-button type="submit">Send message <span aria-hidden="true">↗</span></x-button>
-            </form>
+            <x-button href="{{ route('pages.contact') }}" variant="outline">Contact us <span aria-hidden="true">↗</span></x-button>
         </div>
     </section>
 
