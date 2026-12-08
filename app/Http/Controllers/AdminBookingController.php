@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Booking;
+use App\Models\Setting;
 use App\Services\BookingPriceCalculator;
 use App\Services\HomepageContentLoader;
 use Illuminate\Contracts\View\View;
@@ -15,6 +16,9 @@ class AdminBookingController extends Controller
 {
     public function index(): View
     {
+        $perPage = (int) Setting::getValue('admin_items_per_page', 15);
+        $perPage = in_array($perPage, [10, 15, 20, 50], true) ? $perPage : 15;
+
         $bookingCounts = Booking::query()
             ->toBase()
             ->selectRaw('COUNT(*) as total')
@@ -24,7 +28,7 @@ class AdminBookingController extends Controller
             ->first();
 
         return view('admin.bookings', [
-            'bookings' => Booking::query()->latest()->paginate(15),
+            'bookings' => Booking::query()->latest()->paginate($perPage),
             'bookingStats' => [
                 ['label' => 'Total bookings', 'count' => (int) $bookingCounts->total],
                 ['label' => 'Pending', 'count' => (int) $bookingCounts->pending],

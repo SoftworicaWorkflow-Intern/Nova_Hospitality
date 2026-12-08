@@ -386,7 +386,7 @@ class AdminWorkspaceTest extends TestCase
         ]);
 
         $this->actingAs($admin)
-            ->get(route('admin.settings.edit'))
+            ->get(route('admin.settings.edit', ['section' => 'security']))
             ->assertOk()
             ->assertSee('Change password')
             ->assertSee('data-password-toggle', false)
@@ -398,7 +398,7 @@ class AdminWorkspaceTest extends TestCase
             'current_password' => 'old-password-123',
             'password' => 'new-password-1234',
             'password_confirmation' => 'new-password-1234',
-        ])->assertRedirect(route('admin.settings.edit'))
+        ])->assertRedirect(route('admin.settings.edit', ['section' => 'security']))
             ->assertSessionHas('success');
 
         $this->assertTrue(Hash::check('new-password-1234', $admin->fresh()->password));

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Booking;
+use App\Models\Setting;
 use App\Services\BookingPriceCalculator;
 use App\Services\HomepageContentLoader;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +24,11 @@ class BookingController extends Controller
 
         return view('booking.create', [
             'room' => $room,
-            'paymentMethods' => Booking::PAYMENT_METHODS,
+            'bookingStatus' => Setting::getValue('booking_status', 'open'),
+            'minimumNights' => $this->minimumNights(),
+            'maximumGuests' => $this->maximumGuests(),
+            'cancellationPolicy' => Setting::getValue('cancellation_policy', 'Contact Nova Hospitality directly to discuss changes or cancellations.'),
+            'paymentMethods' => $this->paymentMethods(),
         ]);
     }
 
@@ -32,6 +37,8 @@ class BookingController extends Controller
         HomepageContentLoader $contentLoader,
         BookingPriceCalculator $priceCalculator,
     ): RedirectResponse {
+        abort_unless(Setting::getValue('booking_status', 'open') === 'open', 503);
+
         $roomNames = collect($contentLoader->load()['rooms']['types'])
             ->pluck('name')
             ->all();
@@ -43,9 +50,22 @@ class BookingController extends Controller
             'phone' => ['required', 'string', 'min:7', 'max:30', 'regex:/^[0-9+\s()-]+$/'],
             'check_in' => ['required', 'date', 'after_or_equal:today'],
             'check_out' => ['required', 'date', 'after:check_in'],
-            'guests' => ['required', 'integer', 'min:1', 'max:10'],
-            'payment_method' => ['required', 'string', Rule::in(Booking::PAYMENT_METHODS)],
+            'guests' => ['required', 'integer', 'min:1', 'max:'.$this->maximumGuests()],
+            'payment_method' => ['required', 'string', Rule::in($this->paymentMethods())],
         ]);
+        $minimumNights = $this->minimumNights();
+        $validator->after(function ($validator) use ($request, $minimumNights): void {
+            if ($validator->errors()->hasAny(['check_in', 'check_out'])) {
+                return;
+            }
+
+            $nights = Carbon::parse($request->input('check_in'))
+                ->diffInDays(Carbon::parse($request->input('check_out')));
+
+            if ($nights < $minimumNights) {
+                $validator->errors()->add('check_out', 'The stay must be at least '.$minimumNights.' nights.');
+            }
+        });
 
         if ($validator->fails()) {
             return back()->withErrors($validator)->withInput();
@@ -92,5 +112,28 @@ class BookingController extends Controller
         } while (Booking::query()->where('reference', $reference)->exists());
 
         return $reference;
+    }
+
+    private function minimumNights(): int
+    {
+        return max(1, min(30, (int) Setting::getValue('booking_min_nights', 1)));
+    }
+
+    private function maximumGuests(): int
+    {
+        return max(1, min(10, (int) Setting::getValue('booking_max_guests', 10)));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function paymentMethods(): array
+    {
+        $configured = Setting::getValue('payment_methods', Booking::PAYMENT_METHODS);
+        $methods = is_array($configured)
+            ? array_values(array_intersect(Booking::PAYMENT_METHODS, $configured))
+            : Booking::PAYMENT_METHODS;
+
+        return $methods ?: Booking::PAYMENT_METHODS;
     }
 }

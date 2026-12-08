@@ -42,8 +42,11 @@ class HomepageTest extends TestCase
             ->assertSee('href="https://wa.me/9779855016037"', false)
             ->assertSee('href="tel:9855016037"', false)
             ->assertSee('href="https://www.facebook.com/"', false)
+            ->assertSee('contact-bar__social-link--facebook', false)
             ->assertSee('href="https://www.instagram.com/"', false)
-            ->assertSee('href="https://www.youtube.com/"', false);
+            ->assertSee('contact-bar__social-link--instagram', false)
+            ->assertSee('href="https://www.youtube.com/"', false)
+            ->assertSee('contact-bar__social-link--youtube', false);
 
         self::assertSame(6, preg_match_all('/<section\b/', (string) $response->getContent()));
     }

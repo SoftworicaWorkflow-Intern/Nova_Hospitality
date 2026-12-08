@@ -3,6 +3,12 @@
 @section('title', 'Contact — Nova Hospitality')
 
 @section('content')
+    @php
+        $email = $siteSettings['contact_email'] ?? 'sagarshrestha813@gmail.com';
+        $phone = $siteSettings['contact_phone'] ?? '9855016037';
+        $phoneLink = preg_replace('/[^0-9+]/', '', $phone);
+        $address = $siteSettings['contact_address'] ?? 'Kawasoti-7, Nawalparasi East';
+    @endphp
     <section class="contact-page" aria-labelledby="contact-page-title">
         <div class="contact-page__heading">
             <p class="eyebrow"><span></span> Contact Nova Hospitality</p>
@@ -14,16 +20,16 @@
             <div class="contact-page__details">
                 <article class="contact-card">
                     <span class="contact-card__label">Address</span>
-                    <p>Kawasoti-7, Nawalparasi East</p>
-                    <a href="https://www.google.com/maps/search/?api=1&query=Kawasoti-7%2C+Nawalparasi+East%2C+Nepal" target="_blank" rel="noopener noreferrer">Open in Google Maps <span aria-hidden="true">↗</span></a>
+                    <p>{{ $address }}</p>
+                    <a href="https://www.google.com/maps/search/?api=1&query={{ urlencode($address) }}" target="_blank" rel="noopener noreferrer">Open in Google Maps <span aria-hidden="true">↗</span></a>
                 </article>
                 <article class="contact-card">
                     <span class="contact-card__label">Phone</span>
-                    <a class="contact-card__primary" href="tel:9855016037">9855016037</a>
+                    <a class="contact-card__primary" href="tel:{{ $phoneLink }}">{{ $phone }}</a>
                 </article>
                 <article class="contact-card">
                     <span class="contact-card__label">Email</span>
-                    <a class="contact-card__primary" href="mailto:sagarshrestha813@gmail.com">sagarshrestha813@gmail.com</a>
+                    <a class="contact-card__primary" href="mailto:{{ $email }}">{{ $email }}</a>
                 </article>
             </div>
 
