@@ -41,9 +41,9 @@ class HomepageTest extends TestCase
             ->assertSee('href="'.route('rooms.index').'"', false)
             ->assertSee('href="https://wa.me/9779855016037"', false)
             ->assertSee('href="tel:9855016037"', false)
-            ->assertSee('href="https://www.facebook.com/"', false)
-            ->assertSee('href="https://www.instagram.com/"', false)
-            ->assertSee('href="https://www.youtube.com/"', false);
+            ->assertDontSee('href="https://www.facebook.com/"', false)
+            ->assertDontSee('href="https://www.instagram.com/"', false)
+            ->assertDontSee('href="https://www.youtube.com/"', false);
 
         self::assertSame(6, preg_match_all('/<section\b/', (string) $response->getContent()));
     }

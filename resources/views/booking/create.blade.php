@@ -10,6 +10,11 @@
             <p>Complete your details below. The payment method is recorded as a preference and is not charged on this website.</p>
         </div>
 
+        @if ($bookingStatus !== 'open')
+            <div class="form-feedback form-feedback--error" role="status">
+                Online booking requests are {{ $bookingStatus === 'paused' ? 'temporarily paused' : 'currently closed' }}. Please contact us to enquire about availability.
+            </div>
+        @else
         <div class="booking-page__grid">
             <aside class="booking-summary" aria-label="Booking summary">
                 <img src="{{ asset($room['image']) }}" alt="{{ $room['image_alt'] }}" width="1200" height="800">
@@ -60,7 +65,7 @@
                 <div class="form-row booking-form__dates">
                     <div class="form-field">
                         <label for="check_in">Check-in date</label>
-                        <input id="check_in" name="check_in" type="date" min="{{ now()->toDateString() }}" value="{{ old('check_in') }}" required @error('check_in') aria-invalid="true" aria-describedby="check-in-error" @enderror>
+                        <input id="check_in" name="check_in" type="date" min="{{ now()->toDateString() }}" value="{{ old('check_in') }}" data-minimum-nights="{{ $minimumNights }}" required @error('check_in') aria-invalid="true" aria-describedby="check-in-error" @enderror>
                         @error('check_in')<span class="field-error" id="check-in-error">{{ $message }}</span>@enderror
                     </div>
                     <div class="form-field">
@@ -72,13 +77,15 @@
 
                 <div class="form-field">
                     <label for="guests">Number of guests</label>
-                    <input id="guests" name="guests" type="number" min="1" max="10" value="{{ old('guests', 1) }}" required @error('guests') aria-invalid="true" aria-describedby="guests-error" @enderror>
+                    <input id="guests" name="guests" type="number" min="1" max="{{ $maximumGuests }}" value="{{ old('guests', 1) }}" required @error('guests') aria-invalid="true" aria-describedby="guests-error" @enderror>
                     @error('guests')<span class="field-error" id="guests-error">{{ $message }}</span>@enderror
                 </div>
 
+                <p class="booking-form__policy"><strong>Minimum stay:</strong> {{ $minimumNights }} {{ \Illuminate\Support\Str::plural('night', $minimumNights) }}. {{ $cancellationPolicy }}</p>
+
                 <fieldset class="payment-options">
                     <legend>Payment method</legend>
-                    @foreach (['Pay at hotel', 'eSewa', 'Khalti'] as $method)
+                    @foreach ($paymentMethods as $method)
                         <label class="payment-option">
                             <input type="radio" name="payment_method" value="{{ $method }}" @checked(old('payment_method', 'Pay at hotel') === $method)>
                             <span>{{ $method }}</span>
@@ -90,5 +97,6 @@
                 <x-button type="submit">Confirm booking <span aria-hidden="true">↗</span></x-button>
             </form>
         </div>
+        @endif
     </section>
 @endsection

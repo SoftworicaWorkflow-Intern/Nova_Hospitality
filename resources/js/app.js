@@ -762,3 +762,58 @@ bookingCheckIn?.addEventListener('change', () => {
 });
 bookingCheckOut?.addEventListener('change', updateBookingTotal);
 updateBookingTotal();
+
+document.querySelectorAll('[data-settings-image]').forEach((input) => {
+    input.addEventListener('change', () => {
+        const file = input.files?.[0];
+        if (!file) return;
+
+        const preview = input.closest('.admin-settings-image')?.querySelector('[data-settings-image-preview]');
+        if (preview) {
+            if (preview.src.startsWith('blob:')) URL.revokeObjectURL(preview.src);
+            preview.src = URL.createObjectURL(file);
+            return;
+        }
+
+        const placeholder = input.closest('.admin-settings-image')?.querySelector('[data-settings-image-placeholder]');
+        if (placeholder) {
+            const image = document.createElement('img');
+            image.alt = `Preview of ${input.labels?.[0]?.textContent?.trim() || 'selected image'}`;
+            image.dataset.settingsImagePreview = '';
+            image.src = URL.createObjectURL(file);
+            placeholder.replaceWith(image);
+        }
+    });
+});
+
+document.querySelectorAll('.admin-settings-color input[type="color"]').forEach((input) => {
+    input.addEventListener('input', () => {
+        const value = input.closest('.admin-settings-color')?.querySelector('span');
+        if (value) value.textContent = input.value.toUpperCase();
+    });
+});
+
+document.querySelectorAll('[data-settings-confirm]').forEach((form) => {
+    form.addEventListener('submit', (event) => {
+        let message = form.dataset.settingsConfirm;
+        const maintenanceMode = form.querySelector('#setting-maintenance_mode');
+        if (maintenanceMode) {
+            message = maintenanceMode.value === '1'
+                ? 'Enable maintenance mode? Public pages will show a maintenance notice, while admin pages remain available.'
+                : 'Save system settings and disable maintenance mode?';
+        }
+
+        if (!window.confirm(message)) event.preventDefault();
+    });
+});
+
+if (bookingCheckIn && bookingCheckOut) {
+    const minimumNights = Number(bookingCheckIn.dataset.minimumNights || 1);
+    bookingCheckIn.addEventListener('change', () => {
+        if (!bookingCheckIn.value) return;
+
+        const earliestCheckOut = new Date(`${bookingCheckIn.value}T00:00:00`);
+        earliestCheckOut.setDate(earliestCheckOut.getDate() + minimumNights);
+        bookingCheckOut.min = earliestCheckOut.toISOString().slice(0, 10);
+    });
+}
