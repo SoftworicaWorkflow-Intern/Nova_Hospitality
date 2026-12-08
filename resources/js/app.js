@@ -197,7 +197,7 @@ if (roomList && addRoomButton) {
 
     roomList.addEventListener('click', (event) => {
         const removeButton = event.target.closest('[data-remove-room]');
-        if (!removeButton) return;
+        if (!removeButton || !(roomEditorForm instanceof HTMLFormElement)) return;
 
         const roomItems = [...roomList.querySelectorAll('[data-room-item]')];
         if (roomItems.length === 1) {
@@ -206,8 +206,12 @@ if (roomList && addRoomButton) {
             return;
         }
 
-        removeButton.closest('[data-room-item]').remove();
+        const roomItem = removeButton.closest('[data-room-item]');
+        if (!roomItem) return;
+
+        roomItem.remove();
         renumberRoomItems();
+        roomEditorForm.requestSubmit();
     });
 
     const handleRoomInput = (event) => {
@@ -670,6 +674,19 @@ document.querySelectorAll('[data-contact-message-toggle]').forEach((toggle) => {
         toggle.textContent = isExpanded ? 'See more...' : 'See less';
     });
 });
+
+document.querySelectorAll('[data-booking-delete]').forEach((form) => {
+    form.addEventListener('submit', (event) => {
+        const reference = form.getAttribute('data-booking-reference');
+        const message = reference
+            ? `Permanently delete booking ${reference}? This cannot be undone.`
+            : 'Permanently delete this booking? This cannot be undone.';
+
+        if (!window.confirm(message)) event.preventDefault();
+    });
+});
+
+document.querySelector('[data-booking-print]')?.addEventListener('click', () => window.print());
 
 const adminClock = document.querySelector('[data-admin-clock]');
 

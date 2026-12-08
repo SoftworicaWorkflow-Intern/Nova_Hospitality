@@ -6,6 +6,14 @@ use Illuminate\Database\Eloquent\Model;
 
 class Booking extends Model
 {
+    public const STATUS_PENDING = 'pending';
+
+    public const STATUS_CONFIRMED = 'confirmed';
+
+    public const STATUS_CANCELLED = 'cancelled';
+
+    public const PAYMENT_METHODS = ['Pay at hotel', 'eSewa', 'Khalti'];
+
     protected $fillable = [
         'reference',
         'room_name',

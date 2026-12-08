@@ -190,6 +190,43 @@ class AdminContentTest extends TestCase
             ->assertDontSee('Kaski, Nepal');
     }
 
+    public function test_admin_can_remove_a_room_and_its_unused_uploaded_image(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->create(['is_admin' => true]);
+        $existingContent = config('homepage');
+        $removedImagePath = 'storage/homepage/room-removed.png';
+        $retainedImagePath = 'storage/homepage/room-retained.png';
+        $existingContent['rooms']['types'][0]['image'] = $removedImagePath;
+        $existingContent['rooms']['types'][1]['image'] = $retainedImagePath;
+        Storage::disk('public')->put('homepage/room-removed.png', 'removed image');
+        Storage::disk('public')->put('homepage/room-retained.png', 'retained image');
+
+        $record = new HomepageContent;
+        $record->id = 1;
+        $record->content = $existingContent;
+        $record->save();
+
+        $payload = $this->editorPayload();
+        $payload['section'] = 'rooms';
+        foreach ($payload['rooms']['types'] as $index => $room) {
+            $payload['rooms']['types'][$index]['current_image'] = $existingContent['rooms']['types'][$index]['image'];
+        }
+        array_splice($payload['rooms']['types'], 0, 1);
+
+        $this->actingAs($admin)
+            ->put(route('admin.content.update'), $payload)
+            ->assertRedirect(route('admin.content.edit', ['section' => 'rooms']))
+            ->assertSessionHas('success', 'Rooms updated.');
+
+        $savedRooms = HomepageContent::query()->findOrFail(1)->content['rooms']['types'];
+        self::assertCount(count($existingContent['rooms']['types']) - 1, $savedRooms);
+        self::assertSame($retainedImagePath, $savedRooms[0]['image']);
+        self::assertSame($existingContent['rooms']['types'][1]['name'], $savedRooms[0]['name']);
+        Storage::disk('public')->assertMissing('homepage/room-removed.png');
+        Storage::disk('public')->assertExists('homepage/room-retained.png');
+    }
+
     public function test_admin_can_update_gallery_without_changing_rooms(): void
     {
         Storage::fake('public');

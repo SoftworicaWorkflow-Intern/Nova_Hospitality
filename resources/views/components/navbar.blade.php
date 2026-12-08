@@ -26,19 +26,19 @@
                 </div>
             </div>
             <nav class="contact-bar__social" aria-label="Social media">
-                <a class="contact-bar__social-link" href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+                <a class="contact-bar__social-link contact-bar__social-link--facebook" href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
                     <svg aria-hidden="true" viewBox="0 0 24 24">
                         <path d="M13.6 21v-8h2.7l.4-3h-3.1V8c0-.9.3-1.5 1.6-1.5h1.7V3.8c-.8-.1-1.7-.2-2.6-.2-2.6 0-4.4 1.6-4.4 4.5V10H7v3h2.9v8h3.7Z" />
                     </svg>
                 </a>
-                <a class="contact-bar__social-link" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+                <a class="contact-bar__social-link contact-bar__social-link--instagram" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
                         <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
                         <circle cx="12" cy="12" r="4" />
                         <circle cx="17.5" cy="6.8" r="1" class="contact-bar__social-dot" />
                     </svg>
                 </a>
-                <a class="contact-bar__social-link" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
+                <a class="contact-bar__social-link contact-bar__social-link--youtube" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
                     <svg aria-hidden="true" viewBox="0 0 24 24">
                         <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1C24 15.9 24 12 24 12s0-3.9-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z" />
                     </svg>

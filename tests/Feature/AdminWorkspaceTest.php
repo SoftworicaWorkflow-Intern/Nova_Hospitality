@@ -72,8 +72,8 @@ class AdminWorkspaceTest extends TestCase
             ->assertSee('Pay at hotel')
             ->assertSee('Rs 6,000')
             ->assertSee('Pending')
-            ->assertDontSee('Delete booking')
-            ->assertDontSee('data-booking-delete', false)
+            ->assertSee('Delete')
+            ->assertSee('data-booking-delete', false)
             ->assertDontSee('data-booking-delete-dialog', false);
     }
 
@@ -84,17 +84,211 @@ class AdminWorkspaceTest extends TestCase
         $this->actingAs($admin)
             ->get('/admin/bookings')
             ->assertOk()
-            ->assertSee('No bookings yet');
+            ->assertSee('No bookings yet')
+            ->assertSee('aria-label="Total bookings: 0"', false)
+            ->assertSee('aria-label="Pending: 0"', false)
+            ->assertSee('aria-label="Confirmed: 0"', false)
+            ->assertSee('aria-label="Cancelled: 0"', false);
     }
 
-    public function test_booking_deletion_is_not_available_from_the_admin_inbox(): void
+    public function test_booking_inbox_displays_total_and_status_counts(): void
     {
         $admin = User::factory()->create(['is_admin' => true]);
-        $booking = $this->createBooking('Suite Room', now()->subDay());
+        $this->createBooking('Suite Room', now());
+        $this->createBooking('Deluxe Room', now());
+        $confirmedBooking = $this->createBooking('Family Room', now());
+        $confirmedBooking->forceFill(['status' => 'confirmed'])->save();
+        $cancelledBooking = $this->createBooking('Twin Room', now());
+        $cancelledBooking->forceFill(['status' => 'cancelled'])->save();
 
         $this->actingAs($admin)
-            ->delete('/admin/bookings/'.$booking->id)
-            ->assertNotFound();
+            ->get('/admin/bookings')
+            ->assertOk()
+            ->assertSee('aria-label="Total bookings: 4"', false)
+            ->assertSee('aria-label="Pending: 2"', false)
+            ->assertSee('aria-label="Confirmed: 1"', false)
+            ->assertSee('aria-label="Cancelled: 1"', false);
+    }
+
+    public function test_booking_cards_show_actions_for_each_booking_status(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $pendingBooking = $this->createBooking('Suite Room', now());
+        $confirmedBooking = $this->createBooking('Deluxe Room', now());
+        $confirmedBooking->forceFill(['status' => 'confirmed'])->save();
+        $cancelledBooking = $this->createBooking('Family Room', now());
+        $cancelledBooking->forceFill(['status' => 'cancelled'])->save();
+
+        $this->actingAs($admin)
+            ->get(route('admin.bookings.index'))
+            ->assertOk()
+            ->assertSee('View details')
+            ->assertSee('Confirm')
+            ->assertSee('Reject')
+            ->assertSee('Cancel')
+            ->assertSee('Edit')
+            ->assertSee('Print')
+            ->assertSee('Delete')
+            ->assertSee(route('admin.bookings.confirm', $pendingBooking), false)
+            ->assertSee(route('admin.bookings.cancel', $confirmedBooking), false)
+            ->assertSee(route('admin.bookings.edit', $cancelledBooking), false)
+            ->assertSee(route('admin.bookings.print', $cancelledBooking), false)
+            ->assertSee('data-booking-delete', false);
+    }
+
+    public function test_admin_can_confirm_reject_and_cancel_bookings(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $bookingToConfirm = $this->createBooking('Suite Room', now());
+        $bookingToReject = $this->createBooking('Deluxe Room', now());
+        $bookingToCancel = $this->createBooking('Family Room', now());
+        $bookingToCancel->forceFill(['status' => 'confirmed'])->save();
+
+        $this->actingAs($admin)
+            ->from(route('admin.bookings.index'))
+            ->patch(route('admin.bookings.confirm', $bookingToConfirm))
+            ->assertRedirect(route('admin.bookings.index'))
+            ->assertSessionHas('success', 'Booking confirmed.');
+        $this->assertSame('confirmed', $bookingToConfirm->fresh()->status);
+
+        $this->from(route('admin.bookings.index'))
+            ->patch(route('admin.bookings.reject', $bookingToReject))
+            ->assertRedirect(route('admin.bookings.index'))
+            ->assertSessionHas('success', 'Booking rejected and marked as cancelled.');
+        $this->assertSame('cancelled', $bookingToReject->fresh()->status);
+
+        $this->from(route('admin.bookings.index'))
+            ->patch(route('admin.bookings.cancel', $bookingToCancel))
+            ->assertRedirect(route('admin.bookings.index'))
+            ->assertSessionHas('success', 'Booking cancelled.');
+        $this->assertSame('cancelled', $bookingToCancel->fresh()->status);
+    }
+
+    public function test_booking_status_actions_reject_invalid_transitions(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $pendingBooking = $this->createBooking('Suite Room', now());
+        $confirmedBooking = $this->createBooking('Family Room', now());
+        $confirmedBooking->forceFill(['status' => 'confirmed'])->save();
+
+        $this->actingAs($admin)
+            ->from(route('admin.bookings.index'))
+            ->patch(route('admin.bookings.cancel', $pendingBooking))
+            ->assertRedirect(route('admin.bookings.index'))
+            ->assertSessionHas('error');
+        $this->assertSame('pending', $pendingBooking->fresh()->status);
+
+        $this->from(route('admin.bookings.index'))
+            ->patch(route('admin.bookings.reject', $confirmedBooking))
+            ->assertRedirect(route('admin.bookings.index'))
+            ->assertSessionHas('error');
+        $this->assertSame('confirmed', $confirmedBooking->fresh()->status);
+    }
+
+    public function test_admin_can_edit_booking_details_and_recalculate_the_total(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $booking = $this->createBooking('Suite Room', now());
+        $checkIn = now()->addWeeks(2)->toDateString();
+        $checkOut = now()->addWeeks(2)->addDays(2)->toDateString();
+
+        $this->actingAs($admin)
+            ->get(route('admin.bookings.edit', $booking))
+            ->assertOk()
+            ->assertSee('Edit booking')
+            ->assertSee('booking-name', false);
+
+        $this->put(route('admin.bookings.update', $booking), [
+            'room_name' => 'Family Room',
+            'name' => 'Updated Guest',
+            'email' => 'updated@example.com',
+            'phone' => '9855016000',
+            'check_in' => $checkIn,
+            'check_out' => $checkOut,
+            'guests' => 4,
+            'payment_method' => 'Khalti',
+        ])->assertRedirect(route('admin.bookings.index'))
+            ->assertSessionHas('success', 'Booking updated.');
+
+        $this->assertDatabaseHas('bookings', [
+            'id' => $booking->id,
+            'room_name' => 'Family Room',
+            'name' => 'Updated Guest',
+            'email' => 'updated@example.com',
+            'phone' => '9855016000',
+            'guests' => 4,
+            'payment_method' => 'Khalti',
+            'total_price' => 5000,
+            'status' => 'pending',
+        ]);
+        $this->assertSame($checkIn, $booking->fresh()->check_in->toDateString());
+        $this->assertSame($checkOut, $booking->fresh()->check_out->toDateString());
+    }
+
+    public function test_booking_edit_rejects_checkout_before_checkin(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $booking = $this->createBooking('Suite Room', now());
+        $checkIn = now()->addWeeks(2)->toDateString();
+
+        $this->actingAs($admin)
+            ->from(route('admin.bookings.edit', $booking))
+            ->put(route('admin.bookings.update', $booking), [
+                'room_name' => 'Suite Room',
+                'name' => $booking->name,
+                'email' => $booking->email,
+                'phone' => $booking->phone,
+                'check_in' => $checkIn,
+                'check_out' => now()->addWeeks(2)->subDay()->toDateString(),
+                'guests' => 2,
+                'payment_method' => 'Pay at hotel',
+            ])
+            ->assertRedirect(route('admin.bookings.edit', $booking))
+            ->assertSessionHasErrors('check_out');
+
+        $this->assertDatabaseHas('bookings', [
+            'id' => $booking->id,
+            'name' => $booking->name,
+            'room_name' => 'Suite Room',
+        ]);
+    }
+
+    public function test_admin_can_delete_a_booking(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $booking = $this->createBooking('Suite Room', now());
+
+        $this->actingAs($admin)
+            ->delete(route('admin.bookings.destroy', $booking))
+            ->assertRedirect(route('admin.bookings.index'))
+            ->assertSessionHas('success', 'Booking permanently deleted.');
+
+        $this->assertDatabaseMissing('bookings', ['id' => $booking->id]);
+    }
+
+    public function test_booking_print_view_shows_the_selected_booking(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $booking = $this->createBooking('Suite Room', now());
+
+        $this->actingAs($admin)
+            ->get(route('admin.bookings.print', $booking))
+            ->assertOk()
+            ->assertSee('Print this booking')
+            ->assertSee('data-booking-print', false)
+            ->assertSee($booking->reference)
+            ->assertSee($booking->name)
+            ->assertSee('Payment preference');
+    }
+
+    public function test_non_admin_users_cannot_delete_bookings(): void
+    {
+        $user = User::factory()->create(['is_admin' => false]);
+        $booking = $this->createBooking('Suite Room', now());
+
+        $this->actingAs($user)
+            ->delete(route('admin.bookings.destroy', $booking))
+            ->assertForbidden();
 
         $this->assertModelExists($booking);
     }

@@ -3,29 +3,35 @@
 namespace App\Http\Controllers;
 
 use App\Models\Booking;
+use App\Services\BookingPriceCalculator;
 use App\Services\HomepageContentLoader;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class BookingController extends Controller
 {
-    private const PAYMENT_METHODS = ['Pay at hotel', 'eSewa', 'Khalti'];
-
     public function create(string $room, HomepageContentLoader $contentLoader): View
     {
         $room = $this->findRoom($room, $contentLoader);
 
         abort_if($room === null, 404);
 
-        return view('booking.create', ['room' => $room]);
+        return view('booking.create', [
+            'room' => $room,
+            'paymentMethods' => Booking::PAYMENT_METHODS,
+        ]);
     }
 
-    public function store(Request $request, HomepageContentLoader $contentLoader): RedirectResponse
-    {
+    public function store(
+        Request $request,
+        HomepageContentLoader $contentLoader,
+        BookingPriceCalculator $priceCalculator,
+    ): RedirectResponse {
         $roomNames = collect($contentLoader->load()['rooms']['types'])
             ->pluck('name')
             ->all();
@@ -38,7 +44,7 @@ class BookingController extends Controller
             'check_in' => ['required', 'date', 'after_or_equal:today'],
             'check_out' => ['required', 'date', 'after:check_in'],
             'guests' => ['required', 'integer', 'min:1', 'max:10'],
-            'payment_method' => ['required', 'string', 'in:'.implode(',', self::PAYMENT_METHODS)],
+            'payment_method' => ['required', 'string', Rule::in(Booking::PAYMENT_METHODS)],
         ]);
 
         if ($validator->fails()) {
@@ -51,12 +57,10 @@ class BookingController extends Controller
 
         $checkIn = Carbon::parse($validated['check_in']);
         $checkOut = Carbon::parse($validated['check_out']);
-        $nights = $checkIn->diffInDays($checkOut);
-        $nightlyRate = $this->nightlyRate($room['price']);
 
-        $validated['total_price'] = $nights * $nightlyRate;
+        $validated['total_price'] = $priceCalculator->totalForStay($room['price'], $checkIn, $checkOut);
         $validated['reference'] = $this->generateReference();
-        $validated['status'] = 'pending';
+        $validated['status'] = Booking::STATUS_PENDING;
 
         $booking = Booking::query()->create($validated);
 
@@ -88,12 +92,5 @@ class BookingController extends Controller
         } while (Booking::query()->where('reference', $reference)->exists());
 
         return $reference;
-    }
-
-    private function nightlyRate(string $price): int
-    {
-        preg_match('/(\d+)/', preg_replace('/[,\s]/', '', $price), $matches);
-
-        return isset($matches[1]) ? (int) $matches[1] : 0;
     }
 }

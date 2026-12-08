@@ -27,7 +27,11 @@ class BookingPageTest extends TestCase
             ->assertSee('name="name"', false)
             ->assertSee('name="email"', false)
             ->assertSee('name="phone"', false)
-            ->assertSee('name="payment_method"', false);
+            ->assertSee('name="payment_method"', false)
+            ->assertSee('images/esewa-payment-logo.png', false)
+            ->assertSee('alt="eSewa payment logo"', false)
+            ->assertSee('images/khalti-payment-logo.png', false)
+            ->assertSee('alt="Khalti by IME payment logo"', false);
     }
 
     public function test_valid_booking_is_saved_and_shown_on_confirmation_page(): void

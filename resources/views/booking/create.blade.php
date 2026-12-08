@@ -78,10 +78,18 @@
 
                 <fieldset class="payment-options">
                     <legend>Payment method</legend>
-                    @foreach (['Pay at hotel', 'eSewa', 'Khalti'] as $method)
+                    @foreach ($paymentMethods as $method)
                         <label class="payment-option">
                             <input type="radio" name="payment_method" value="{{ $method }}" @checked(old('payment_method', 'Pay at hotel') === $method)>
-                            <span>{{ $method }}</span>
+                            <span class="payment-option__label">
+                                @if ($method === 'eSewa')
+                                    <img class="payment-option__logo payment-option__logo--esewa" src="{{ asset('images/esewa-payment-logo.png') }}" alt="eSewa payment logo" width="270" height="120">
+                                @elseif ($method === 'Khalti')
+                                    <img class="payment-option__logo payment-option__logo--khalti" src="{{ asset('images/khalti-payment-logo.png') }}" alt="Khalti by IME payment logo" width="572" height="336">
+                                @else
+                                    {{ $method }}
+                                @endif
+                            </span>
                         </label>
                     @endforeach
                     @error('payment_method')<span class="field-error">{{ $message }}</span>@enderror

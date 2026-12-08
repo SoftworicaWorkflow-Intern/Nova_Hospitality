@@ -38,6 +38,13 @@ Route::prefix('admin')
         Route::get('/homepage', [AdminContentController::class, 'edit'])->name('content.edit');
         Route::put('/homepage', [AdminContentController::class, 'update'])->name('content.update');
         Route::get('/bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
+        Route::get('/bookings/{booking}/edit', [AdminBookingController::class, 'edit'])->name('bookings.edit');
+        Route::put('/bookings/{booking}', [AdminBookingController::class, 'update'])->name('bookings.update');
+        Route::patch('/bookings/{booking}/confirm', [AdminBookingController::class, 'confirm'])->name('bookings.confirm');
+        Route::patch('/bookings/{booking}/reject', [AdminBookingController::class, 'reject'])->name('bookings.reject');
+        Route::patch('/bookings/{booking}/cancel', [AdminBookingController::class, 'cancel'])->name('bookings.cancel');
+        Route::delete('/bookings/{booking}', [AdminBookingController::class, 'destroy'])->name('bookings.destroy');
+        Route::get('/bookings/{booking}/print', [AdminBookingController::class, 'print'])->name('bookings.print');
         Route::get('/contacts', [AdminContactController::class, 'index'])->name('contacts.index');
         Route::post('/contacts/{contactMessage}/read', [AdminContactController::class, 'markRead'])->name('contacts.read');
         Route::get('/settings', [AdminSettingsController::class, 'edit'])->name('settings.edit');

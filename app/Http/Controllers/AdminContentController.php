@@ -173,6 +173,15 @@ class AdminContentController extends Controller
                     'image_alt' => $room['image_alt'],
                 ];
             }
+
+            $remainingRoomImages = array_column($content['rooms']['types'], 'image');
+            foreach ($current['rooms']['types'] ?? [] as $currentRoom) {
+                $previousImage = $currentRoom['image'] ?? '';
+
+                if ($previousImage !== '' && ! in_array($previousImage, $remainingRoomImages, true)) {
+                    $replacedImages[] = $previousImage;
+                }
+            }
         } else {
             $content['gallery'] = [
                 'title_first' => $validated['gallery']['title_first'],
